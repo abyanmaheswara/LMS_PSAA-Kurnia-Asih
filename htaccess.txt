@@ -1,0 +1,17 @@
+# File: .htaccess
+# Mengaktifkan mesin rewrite URL
+RewriteEngine On
+
+# Aturan dasar untuk memastikan file/folder yang ada tetap berfungsi
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Mengarahkan semua permintaan ke file .php yang sesuai
+# Contoh: /login akan diarahkan ke /login.php
+RewriteRule ^([^/]+)/?$ $1.php [L,QSA]
+
+# Jika Anda ingin lebih ketat dan hanya mengizinkan akses ke file index.php sebagai front controller
+# (ini adalah pola yang lebih canggih, untuk saat ini kita gunakan yang di atas)
+# RewriteCond %{REQUEST_FILENAME} !-f
+# RewriteCond %{REQUEST_FILENAME} !-d
+# RewriteRule ^(.*)$ index.php?url=$1 [L,QSA]

@@ -1,0 +1,52 @@
+/* File: assets/css/dasar_theme.css */
+/* Tema khusus untuk siswa tingkat Dasar */
+
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap');
+
+:root {
+    /* Ganti palet warna utama menjadi lebih ceria */
+    --primary-color: #ff6b6b; /* Coral Red */
+    --secondary-color: #f9d423; /* Sunny Yellow */
+    --background-color: #fef9e7; /* Light Cream */
+}
+
+body {
+    /* Gunakan font yang lebih rounded dan playful */
+    font-family: 'Arial', sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Baloo 2', cursive;
+    color: var(--primary-color);
+}
+
+/* Buat tombol dan kartu lebih besar dan membulat */
+.btn, .menu-item, .subject-card {
+    border-radius: 25px;
+    transform: scale(1.0);
+    transition: transform 0.2s ease-in-out;
+}
+
+.btn:hover, .menu-item:hover, .subject-card:hover {
+    transform: scale(1.05) !important; /* Gunakan !important untuk menimpa style sebelumnya */
+}
+
+.menu-item, .subject-card {
+    background: linear-gradient(135deg, #ff6b6b, #f9d423);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+}
+
+/* Ubah warna link */
+a {
+    color: #ff6347; /* Tomato */
+}
+
+/* Beri sedikit animasi pada judul halaman */
+.container > h2 {
+    animation: bounce 0.6s ease-in-out;
+}
+
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
