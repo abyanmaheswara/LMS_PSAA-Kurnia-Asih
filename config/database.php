@@ -1,10 +1,13 @@
 <?php
 // File: config/database.php
 
-$host = 'localhost';
-$dbname = 'lms_panti';
-$user = 'root'; // Sesuaikan dengan username database Anda
-$pass = '';     // Sesuaikan dengan password database Anda
+// Ambil kredensial dari Environment Variables (untuk hosting di Render)
+// getenv() akan mengambil nilai dari variabel lingkungan.
+// Jika variabel tidak ada (misal, saat dijalankan di XAMPP), ia akan menggunakan nilai default.
+$host = getenv('DB_HOST') ?: 'localhost';
+$dbname = getenv('DB_NAME') ?: 'lms_panti';
+$user = getenv('DB_USER') ?: 'root';
+$pass = getenv('DB_PASS') ?: '';
 
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $user, $pass);
