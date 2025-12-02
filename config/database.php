@@ -5,7 +5,7 @@
 // getenv() akan mengambil nilai dari variabel lingkungan.
 // Jika variabel tidak ada (misal, saat dijalankan di XAMPP), ia akan menggunakan nilai default.
 $host = getenv('DB_HOST') ?: 'localhost';
-$dbname = getenv('DB_NAME') ?: 'lms_panti';
+$dbname = getenv('DB_NAME') ?: 'lms_psaa_kurnia';
 $user = getenv('DB_USER') ?: 'root';
 $pass = getenv('DB_PASS') ?: '';
 
@@ -23,7 +23,7 @@ function base_url($path = '') {
         "%s://%s/%s",
         isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] != 'off' ? 'https' : 'http',
         $_SERVER['SERVER_NAME'],
-        'lms_panti' 
+        'LMS_PSAA-Kurnia-Asih' 
     );
     return $base . '/' . ltrim($path, '/');
 }

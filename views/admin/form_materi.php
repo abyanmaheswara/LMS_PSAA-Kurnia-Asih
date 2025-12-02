@@ -22,12 +22,13 @@ if (isset($_GET['id'])) {
     $is_edit_mode = true;
     $materi_id = $_GET['id'];
 
-    $stmt = $pdo->prepare("SELECT * FROM materi WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT m.*, mp.tingkat_id FROM materi m JOIN mata_pelajaran mp ON m.mapel_id = mp.id WHERE m.id = ?");
     $stmt->execute([$materi_id]);
     $data = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($data) {
         $materi = $data;
+        $selected_tingkat_id = $data['tingkat_id']; // Get the tingkat_id for the current materi
     } else {
         $_SESSION['error_message'] = "Materi tidak ditemukan.";
         echo "<script>window.location.href='" . base_url('views/admin/manage_materi.php') . "';</script>";
@@ -35,17 +36,36 @@ if (isset($_GET['id'])) {
     }
 }
 
-// 3. Ambil Mata Pelajaran
+// 3. Ambil Tingkat Pendidikan
 try {
-    $stmt_mapel = $pdo->query(
-        "SELECT mp.id, mp.nama_pelajaran, tp.nama_tingkat
-         FROM mata_pelajaran mp
-         JOIN tingkat_pendidikan tp ON mp.tingkat_id = tp.id
-         ORDER BY tp.id, mp.nama_pelajaran"
-    );
-    $mapel_list = $stmt_mapel->fetchAll(PDO::FETCH_ASSOC);
+    $stmt_tingkat = $pdo->query("SELECT id, nama_tingkat FROM tingkat_pendidikan ORDER BY id");
+    $tingkat_list = $stmt_tingkat->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    $mapel_list = [];
+    $tingkat_list = [];
+}
+
+// 4. Ambil Mata Pelajaran (Initial load for edit mode or empty for add mode)
+$mapel_list = [];
+if ($is_edit_mode && isset($selected_tingkat_id)) {
+    try {
+        $stmt_mapel = $pdo->prepare("SELECT id, nama_pelajaran FROM mata_pelajaran WHERE tingkat_pendidikan_id = ? ORDER BY nama_pelajaran");
+        $stmt_mapel->execute([$selected_tingkat_id]);
+        $mapel_list = $stmt_mapel->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $mapel_list = [];
+    }
+} else if (!$is_edit_mode && !empty($tingkat_list)) {
+    // For add mode, if there are tingkat_pendidikan, load subjects for the first one by default
+    // Or leave empty if preferred to force selection
+    try {
+        $default_tingkat_id = $tingkat_list[0]['id'];
+        $stmt_mapel = $pdo->prepare("SELECT id, nama_pelajaran FROM mata_pelajaran WHERE tingkat_pendidikan_id = ? ORDER BY nama_pelajaran");
+        $stmt_mapel->execute([$default_tingkat_id]);
+        $mapel_list = $stmt_mapel->fetchAll(PDO::FETCH_ASSOC);
+        $selected_tingkat_id = $default_tingkat_id; // Set default selected tingkat for add mode
+    } catch (PDOException $e) {
+        $mapel_list = [];
+    }
 }
 
 $form_action = $is_edit_mode
@@ -88,6 +108,24 @@ $form_action = $is_edit_mode
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 
             <div>
+                <label for="tingkat_id" class="block text-sm font-bold text-slate-700 mb-2">Tingkat Pendidikan</label>
+                <div class="relative rounded-xl shadow-sm">
+                     <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                        <svg class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                    </div>
+                    <select id="tingkat_id" name="tingkat_id" required
+                        class="block w-full rounded-xl border-slate-300 pl-10 py-3 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm transition-all cursor-pointer">
+                        <option value="">-- Pilih Tingkat Pendidikan --</option>
+                        <?php foreach ($tingkat_list as $tingkat): ?>
+                            <option value="<?php echo $tingkat['id']; ?>" <?php echo (isset($selected_tingkat_id) && $selected_tingkat_id == $tingkat['id']) ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($tingkat['nama_tingkat']); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div>
                 <label for="mapel_id" class="block text-sm font-bold text-slate-700 mb-2">Mata Pelajaran</label>
                 <div class="relative rounded-xl shadow-sm">
                      <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -98,7 +136,7 @@ $form_action = $is_edit_mode
                         <option value="">-- Pilih Mata Pelajaran --</option>
                         <?php foreach ($mapel_list as $mapel): ?>
                             <option value="<?php echo $mapel['id']; ?>" <?php echo ($materi['mapel_id'] == $mapel['id']) ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($mapel['nama_tingkat'] . ' - ' . $mapel['nama_pelajaran']); ?>
+                                <?php echo htmlspecialchars($mapel['nama_pelajaran']); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -173,6 +211,68 @@ function togglePlaceholder() {
 }
 // Jalankan saat halaman load
 document.addEventListener('DOMContentLoaded', togglePlaceholder);
+
+// JavaScript for dependent dropdowns
+const tingkatDropdown = document.getElementById('tingkat_id');
+const mapelDropdown = document.getElementById('mapel_id');
+const initialMapelId = '<?php echo $materi['mapel_id']; ?>'; // Get the currently selected mapel_id in edit mode
+
+function loadSubjects(tingkatId, selectedMapelId = null) {
+    if (!tingkatId) {
+        mapelDropdown.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+        mapelDropdown.disabled = true;
+        return;
+    }
+
+    mapelDropdown.disabled = false;
+    mapelDropdown.innerHTML = '<option value="">Memuat...</option>';
+
+    fetch(`<?php echo base_url('controllers/materi_controller.php?action=get_subjects_by_tingkat'); ?>&tingkat_id=${tingkatId}`)
+        .then(response => response.json())
+        .then(data => {
+            mapelDropdown.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+            if (data.error) {
+                console.error('Error loading subjects:', data.error);
+                // Optionally display an error message to the user
+                return;
+            }
+            data.forEach(mapel => {
+                const option = document.createElement('option');
+                option.value = mapel.id;
+                option.textContent = mapel.nama_pelajaran;
+                if (selectedMapelId && selectedMapelId == mapel.id) {
+                    option.selected = true;
+                }
+                mapelDropdown.appendChild(option);
+            });
+
+            // If in add mode and a default tingkat was selected, ensure mapelDropdown has a value
+            <?php if (!$is_edit_mode && isset($selected_tingkat_id) && !empty($mapel_list)): ?>
+                if (mapelDropdown.value === "" && mapelDropdown.options.length > 1) {
+                    mapelDropdown.value = mapelDropdown.options[1].value; // Select the first available subject
+                }
+            <?php endif; ?>
+        })
+        .catch(error => {
+            console.error('Fetch error:', error);
+            mapelDropdown.innerHTML = '<option value="">Gagal memuat mapel</option>';
+            mapelDropdown.disabled = true;
+        });
+}
+
+tingkatDropdown.addEventListener('change', function() {
+    loadSubjects(this.value);
+});
+
+// Initial load on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const initialTingkatId = tingkatDropdown.value;
+    if (initialTingkatId) {
+        loadSubjects(initialTingkatId, initialMapelId);
+    } else {
+        mapelDropdown.disabled = true;
+    }
+});
 </script>
 
 <?php include __DIR__ . '/../partials/footer.php'; ?>
